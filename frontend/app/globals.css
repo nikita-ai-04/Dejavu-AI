@@ -1,0 +1,8 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+body{@apply bg-bg text-ink font-sans text-sm antialiased}
+:focus-visible{outline:2px solid #5B9BC5;outline-offset:2px}
+.in{@apply w-full border border-pale bg-white px-2.5 py-1.5 rounded}
+.btn{@apply bg-ink text-white px-3 py-1.5 rounded disabled:opacity-50}
+.btn2{@apply border border-pale bg-white px-3 py-1.5 rounded hover:bg-soft}
+th{@apply text-left font-medium text-ink/70 px-3 py-2 border-b border-pale}
+td{@apply px-3 py-2 border-b border-soft align-top}

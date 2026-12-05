@@ -1,0 +1,27 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv311/
+venv/
+.pytest_cache/
+
+# Frontend
+node_modules/
+.next/
+out/
+dist/
+
+# Semantic cache data
+chroma_data/
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db

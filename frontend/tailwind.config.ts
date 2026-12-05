@@ -1,0 +1,1 @@
+export default { content: ["./app/**/*.tsx","./components/**/*.tsx"], theme: { extend: { colors: { pale: "#D5EAF8", soft: "#EAF5FC", accent: "#5B9BC5", ink: "#263746", bg: "#F4F7F9" }, fontFamily: { sans: ["var(--sans)"], mono: ["var(--mono)"] } } }, plugins: [] };
