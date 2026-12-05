@@ -1,20 +1,149 @@
 # DejaVu-AI — Ask once. Remember intelligently.
-Semantic caching for LLM calls: each prompt is embedded locally (`all-MiniLM-L6-v2`), searched in ChromaDB per user, and answered from cache when cosine similarity ≥ your threshold; otherwise OpenAI is called and the answer is cached.
+
+**A semantic caching platform for AI applications.**
+
+DejaVu-AI reduces repeated LLM requests by understanding the meaning of prompts and reusing previously stored responses when a sufficiently similar request appears.
+
+Instead of processing every request from scratch, the system generates local embeddings, searches a vector database, and returns a cached response when the similarity score meets the configured threshold.
+
+## Features
+
+- **Semantic caching:** Finds similar prompts using vector embeddings rather than exact text matching.
+- **Local embeddings:** Uses the `all-MiniLM-L6-v2` sentence-transformer model.
+- **Similarity threshold:** Controls how closely prompts must match to reuse a cached response.
+- **Cache management:** Explore, inspect, search, and delete cached entries.
+- **Request logging:** View request status, similarity scores, latency, and errors.
+- **Performance analytics:** Track cache hits, misses, latency, and estimated savings.
+- **Configurable cache TTL:** Set how long cached responses remain available.
+- **Demo mode:** Explore the application's caching workflow using a local mock response provider, without an external API key.
+- **Optional LLM integration:** OpenAI integration is included in the backend and can be configured later with an API key.
+
+## How It Works
+
+1. A user submits a prompt.
+2. The backend converts the prompt into a vector embedding.
+3. ChromaDB searches for the nearest matching cached prompt.
+4. The similarity score is compared with the configured threshold.
+5. If a suitable match exists, the cached response is returned.
+6. Otherwise, the configured response provider processes the request and the result is stored in the cache.
 
 ## Architecture
-`backend/app`: `main.py` (REST routes) · `cache.py` (engine) · `embeddings.py` · `vector_store.py` (ChromaDB) · `llm.py` (OpenAI, cost table) · `repo.py` (Supabase PostgREST, user JWT so RLS applies) · `analytics.py` · `auth.py` (Supabase JWT, HS256 or JWKS) · `config.py`.
-`frontend/`: Next.js 14 app router, Tailwind, Recharts. `supabase/migrations/001_init.sql`: tables + RLS.
-OpenAI keys are write-only: Fernet-encrypted in `user_secrets` (no RLS policies; only the backend service key reads it) and never returned by any endpoint.
-Analytics come only from stored `request_logs`. Cost figures are estimates (token usage × price table in `llm.py`; verify prices).
 
-## Setup
-1. Create a Supabase project; run `supabase/migrations/001_init.sql` in the SQL editor. Auth > Providers: enable Email.
-2. Backend: `cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt && cp .env.example .env` (fill it) `&& uvicorn app.main:app_factory --factory --reload`. Health: `GET /health`.
-3. Frontend: `cd frontend && npm install && cp .env.example .env.local` (fill it) `&& npm run dev`. Register, then add your OpenAI key under Settings.
-4. Tests: `cd backend && pytest` (fake embedder/LLM; no network).
+- **Frontend:** Next.js 14, React, Tailwind CSS, Recharts
+- **Backend:** Python, FastAPI
+- **Embeddings:** Sentence Transformers (`all-MiniLM-L6-v2`)
+- **Vector database:** ChromaDB
+- **Database integration:** Supabase PostgreSQL
+- **Authentication:** Supabase Auth
+- **LLM integration:** OpenAI API (optional)
 
-## API (Bearer Supabase token, except /health)
-`GET /health` · `POST /api/v1/prompt` · `GET /api/v1/cache?q&page&size` · `DELETE /api/v1/cache[/{id}]` · `GET /api/v1/logs?q&status&sort&order&page&size` · `GET /api/v1/logs/{id}` · `GET /api/v1/stats` · `GET /api/v1/performance?bucket=day|hour` · `GET|PUT /api/v1/settings` · `POST /api/v1/benchmark`
+## Project Structure
 
-## Deployment
-Backend: any container host (persist `CHROMA_PATH` on a volume; first start downloads the model). Set `CORS_ORIGINS` to the frontend origin. Frontend: Vercel/Node with the three `NEXT_PUBLIC_*` vars. Never expose the service key or `SECRETS_KEY` to the frontend.
+```text
+DejaVu-AI/
+├── backend/
+│   ├── app/
+│   │   ├── analytics.py
+│   │   ├── auth.py
+│   │   ├── cache.py
+│   │   ├── config.py
+│   │   ├── embeddings.py
+│   │   ├── llm.py
+│   │   ├── main.py
+│   │   ├── repo.py
+│   │   └── vector_store.py
+│   ├── tests/
+│   └── requirements.txt
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   └── lib/
+├── supabase/
+│   └── migrations/
+└── README.md
+```
+
+## Running Locally
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/nikita-ai-04/Dejavu-AI.git
+cd Dejavu-AI
+```
+
+### 2. Set up the backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Create your local environment file from `.env.example` and configure the required settings.
+
+Start the backend:
+
+```bash
+python -m uvicorn app.main:app_factory --factory --reload --host 127.0.0.1 --port 8000
+```
+
+Backend health check: `http://127.0.0.1:8000/health`
+
+### 3. Set up the frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+```
+
+Create `.env.local` using `.env.example` and configure the frontend environment variables.
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000` in your browser.
+
+## Demo Mode and API Keys
+
+DejaVu-AI includes a local mock response provider so the core semantic caching workflow can be explored without purchasing API credits or configuring an external LLM API key.
+
+The OpenAI integration is available as an optional backend component for future use. Live external API execution requires a valid API key and an account with available credits.
+
+## API Overview
+
+| Endpoint | Description |
+|---|---|
+| `GET /health` | Backend health check |
+| `POST /api/v1/prompt` | Submit a prompt |
+| `GET /api/v1/cache` | Retrieve cached entries |
+| `DELETE /api/v1/cache` | Clear cached entries |
+| `GET /api/v1/logs` | Retrieve request logs |
+| `GET /api/v1/stats` | View cache statistics |
+| `GET /api/v1/performance` | View performance metrics |
+| `GET /api/v1/settings` | Retrieve settings |
+| `PUT /api/v1/settings` | Update settings |
+| `POST /api/v1/benchmark` | Run a cache benchmark |
+
+## Testing
+
+Backend tests can be run with:
+
+```bash
+cd backend
+pytest
+```
+
+## Project Purpose
+
+This project explores how semantic caching can improve the efficiency of LLM-powered applications by reducing redundant processing, lowering potential API usage, and improving response times for repeated or similar prompts.
+
+---
+
+**DejaVu-AI — Ask once. Remember intelligently.**
